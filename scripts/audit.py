@@ -109,11 +109,9 @@ def load_json(path):
 
 
 def detect_format(data, rel):
-    """识别配置格式。"""
+    """识别配置格式。优先按路径判定，避免依赖内容字符串导致误判。"""
     low = rel.lower()
-    if "settings" in low and "workbuddy" in str(data).lower():
-        return "workbuddy"
-    if isinstance(data, dict) and "sandbox" in data and "orderedRules" in data.get("sandbox", {}):
+    if "workbuddy" in low:
         return "workbuddy"
     if ".codex" in low or "config.toml" in low:
         return "codex"
@@ -121,6 +119,8 @@ def detect_format(data, rel):
         return "gemini"
     if ".cursor" in low or "cursorrules" in low:
         return "cursor"
+    if isinstance(data, dict) and "sandbox" in data and "orderedRules" in data.get("sandbox", {}):
+        return "workbuddy"
     return "claude"
 
 
@@ -165,13 +165,16 @@ def scan_claude(data, source, found, rules):
         if DESTRUCTIVE.search(text):
             _add(found, rules, "destructive-cmd", f"allow 含破坏性命令模式：{text}", source)
 
-    if not deny:
+    # 缺失型规则仅在配置确实采用了 Claude 权限模型时才检查，
+    # 避免对不含 permissions/hooks 的其他格式配置（如精简版 settings）误报
+    uses_claude_model = "permissions" in data or "hooks" in data
+    if uses_claude_model and not deny:
         _add(found, rules, "empty-deny", "permissions.deny 为空", source)
 
     hooks = data.get("hooks", {}) or {}
-    if not hooks:
+    if not hooks and uses_claude_model:
         _add(found, rules, "pretooluse-missing", "未配置任何 hooks", source)
-    else:
+    elif hooks:
         pt = hooks.get("PreToolUse", {}) or {}
         pt_blob = json.dumps(pt, ensure_ascii=False)
         if not pt:
