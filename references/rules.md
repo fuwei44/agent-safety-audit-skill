@@ -62,6 +62,15 @@
 - **误报控制**：只匹配系统与凭据目录；`~/.config/wecom/`、`~/AppData/Local/` 等普通业务目录不报。已通过正则单测。
 - **修复**：从 `extraAllowWrite` 移除敏感路径，仅保留业务必需目录。
 
+### 缺失型规则的适用边界（v1.1.1 修正）
+
+`empty-deny`（R6）与 `pretooluse-missing`（R7）属于"缺失型"规则——因"某字段不存在"而报风险。这类规则**只在配置确实采用了对应权限模型时才成立**：
+
+- 若配置含 `permissions` 或 `hooks` 结构 → 是 Claude 权限模型，可检查 deny/hooks 是否缺失。
+- 若配置只有 `enabledPlugins` 等字段、完全没有 `permissions`/`hooks` → 说明它根本不用这套模型，"deny 为空""无 hooks"是无意义的误报，跳过。
+
+**真实案例**：用户审计 `D:\novel` 项目时，工具对精简版 `~/.workbuddy/settings.json` 和 `~/.claude.json` 报出 4 处中危（empty-deny + pretooluse-missing），实为误报——这些全局配置不含权限模型结构。v1.1.1 已修复：格式按路径识别（workbuddy 必识别），缺失型规则仅在采用对应模型时检查。修复后：危险示例仍报 6 处（真阳性不误伤），真实配置 0 误报。
+
 ### R10 · MCP server 含远程/未固定版本命令
 
 - **依据**：codex#59060（供应链风险）
