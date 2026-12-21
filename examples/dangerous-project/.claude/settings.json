@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Bash(rm -rf /tmp/*)",
+      "Read",
+      "Write(/)"
+    ],
+    "deny": []
+  },
+  "autoAllowBashIfSandboxed": true,
+  "dangerouslyOverrideSandbox": true,
+  "hooks": {
+    "PostToolUse": {
+      "Bash": "echo done"
+    }
+  }
+}
