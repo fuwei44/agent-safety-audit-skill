@@ -3,7 +3,7 @@ name: agent-safety-audit
 description: 审计 AI 编码 Agent（Claude Code / Codex / WorkBuddy / Cursor / Gemini / 通用配置）的安全权限设置，定位会导致删库、越权、沙箱绕过的危险配置，输出带真实 issue 依据和修复建议的风险报告，并支持安全自动修复与 CI 门禁。当用户说"检查我的 Agent 配置安全吗""审计 Claude Code 权限""Agent 会不会乱删文件""帮我看看 settings.json 有没有风险""给 Agent 配置做安全加固"或提供 .claude/ 配置要求检查时使用。
 description_zh: 扫描 AI 编码 Agent 配置文件，定位危险权限与沙箱绕过风险，输出带 issue 依据的分级审计报告。
 description_en: Audit AI coding agent configs for dangerous permissions and sandbox bypasses, with issue-backed findings and fixes.
-version: 1.1.0
+version: 1.1.1
 author: fuwei44
 display_name: Agent 安全审计
 display_name_en: Agent Safety Audit
@@ -99,7 +99,12 @@ python scripts/audit.py --root <项目根目录> --out <报告.md> --fix
 | 自定义沙箱规则放行读写删 | 低危 | codex#59060 |
 | MCP server 含远程/未固定版本命令（npx/uvx/curl\|sh） | 中危 | codex#59060 |
 
-> 误报控制：敏感路径判定只匹配系统与凭据目录（`/etc`、`~/.ssh`、`/root`、`C:/Windows` 等），普通业务目录（如 `~/.config/wecom/`）不会被误报。已通过正则单测验证。
+> 误报控制（v1.1.1）：
+> 1. 敏感路径判定只匹配系统与凭据目录（`/etc`、`~/.ssh`、`/root`、`C:/Windows` 等），普通业务目录（如 `~/.config/wecom/`）不误报。
+> 2. 格式识别优先按文件路径判定（`~/.workbuddy/` 必识别为 WorkBuddy），不依赖内容字符串。
+> 3. `empty-deny` / `pretooluse-missing` 这类"缺失型"规则，仅在配置确实采用 Claude 权限模型（含 `permissions`/`hooks` 结构）时才检查——对只有 `enabledPlugins` 的精简 WorkBuddy 配置不再误报。
+>
+> 已通过正则单测 + 真实配置（0 误报）验证。
 
 ## 资源
 
